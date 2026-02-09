@@ -1282,11 +1282,35 @@
             background: rgba(0, 255, 255, 0.2);
             border-radius: 6px;
         }
+
+        .android-hint {
+            display: none;
+            position: fixed;
+            bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+            left: 10px;
+            right: 10px;
+            z-index: 1300;
+            background: rgba(2, 10, 10, 0.92);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 11px;
+            color: var(--text-dim);
+            text-align: center;
+            backdrop-filter: blur(8px);
+        }
+
+        @media (max-width: 900px) {
+            .android-hint {
+                display: block;
+            }
+        }
     </style>
 </head>
 
 <body>
     <div class="bg-grid"></div>
+    <div class="android-hint">Android / Termux: используйте install-android.sh и откройте http://127.0.0.1:8080/map-w</div>
 
     <!-- Top Navigation -->
     <nav class="topnav">

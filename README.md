@@ -63,7 +63,9 @@ WireTapper integrates with several external services to provide intelligence. Yo
 *   **[Wigle.net](https://wigle.net/)** – Wireless network mapping and discovery.
 *   **[OpenCellID](https://opencellid.org/)** – Open-source database of cell towers.
 *   **[Shodan](https://www.shodan.io/)** – Search engine for Internet-connected devices.
-    *   **Note:** A **Premium account** is required to use Shodan's API with this tool.
+*   **[Censys](https://platform.censys.io/)** – Internet asset intelligence (supported on Free plan with API ID/Secret).
+*   **[Netlas](https://netlas.io/)** – Search engine for internet-facing assets.
+*   **[FOFA](https://en.fofa.info/)** – Internet cyberspace search.
 
 
 ## 🚀 Installation
@@ -113,6 +115,55 @@ Follow these steps to get WireTapper up and running:
    ```
 
    The application will be available at `http://localhost:8080/map-w`.
+
+## 🌐 Internet Search Providers (Shodan/Censys/Netlas/FOFA)
+
+You can enable any combination of providers in `.env`:
+
+```bash
+SHODAN_ENABLED=0
+CENSYS_ENABLED=1
+NETLAS_ENABLED=1
+FOFA_ENABLED=1
+```
+
+For each search request, WireTapper queries enabled providers sequentially and writes provider diagnostics/results metadata to `logs/provider_searches.jsonl`.
+
+Required credentials (depending on enabled providers):
+
+```bash
+SHODAN_API_KEY=...
+CENSYS_API_ID=...
+CENSYS_API_SECRET=...
+NETLAS_API_KEY=...
+FOFA_EMAIL=...
+FOFA_API_KEY=...
+```
+
+## 🤖 Android / Termux Quick Start
+
+```bash
+chmod +x install-android.sh
+./install-android.sh
+source .venv/bin/activate
+python app-env.py
+```
+
+Then open: `http://127.0.0.1:8080/map-w`
+
+## 📋 Android Optimization Plan
+
+### Technical plan
+1. Use `install-android.sh` for one-command bootstrap in Termux.
+2. Keep API keys in `.env` and run `app-env.py` to avoid hardcoding secrets.
+3. Use provider toggles (`*_ENABLED`) to reduce API usage on free tiers.
+4. Rely on built-in retry/backoff handling for HTTP errors and rate limits.
+5. Persist provider call telemetry in `logs/provider_searches.jsonl` for troubleshooting.
+
+### UX/visual plan
+1. Mobile hint bar was added to simplify first-run on phones.
+2. Keep map interactions and controls centered around one-thumb operation.
+3. Continue reducing clutter for screens under 900px.
 
 ## 📷 Screenshots
 
