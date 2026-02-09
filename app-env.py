@@ -3,10 +3,24 @@ import requests
 import ssl
 import os
 from flask import Flask, request, jsonify, render_template
+from search_providers import build_geo_queries, run_internet_search
 
 app = Flask(__name__)
 
-import os
+
+def load_local_env(path: str = ".env") -> None:
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as env_file:
+        for raw_line in env_file:
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip())
+
+
+load_local_env()
 
 WIGLE_API_NAME = os.getenv("WIGLE_API_NAME")
 WIGLE_API_TOKEN = os.getenv("WIGLE_API_TOKEN")
@@ -168,28 +182,27 @@ def nearby():
         except Exception as e:
             print(f"OpenCellID exception: {str(e)}")
 
-        # Shodan API call
-        if SHODAN_API_KEY:
-            try:
-                shodan_response = requests.get(
-                    'https://api.shodan.io/shodan/host/search',
-                    params={'key': SHODAN_API_KEY, 'query': f'geo:{lat},{lon},1', 'limit': 5}
-                )
-                if shodan_response.status_code == 200:
-                    for banner in shodan_response.json().get('matches', []):
-                        ip = banner['ip_str']
-                        info = banner.get('data', '')
-                        classified_type = classify_device(info, "iot_device")
+        # Internet search providers (Shodan/Censys/Netlas/FOFA)
+        internet_results, provider_reports = run_internet_search(
+            query=f"geo:{lat},{lon},1",
+            limit=5,
+            geo_queries=build_geo_queries(lat, lon),
+        )
+        for report in provider_reports:
+            if report.get("status") != "ok":
+                print(f"Provider {report.get('provider')} status: {report}")
 
-                        devices.append({
-                            "lat": banner['location']['latitude'],
-                            "lon": banner['location']['longitude'],
-                            "ip": ip,
-                            "info": info[:50],
-                            "type": classified_type
-                        })
-            except Exception as e:
-                print(f"Shodan exception: {str(e)}")
+        for item in internet_results:
+            info = item.get("info", "")
+            devices.append({
+                "lat": item.get("lat"),
+                "lon": item.get("lon"),
+                "ip": item.get("ip"),
+                "vendor": item.get("vendor"),
+                "info": info[:50] if isinstance(info, str) else info,
+                "type": classify_device(str(info), item.get("type", "iot_device")),
+                "source": item.get("source"),
+            })
 
     # Fallback to dummy data if no results
     if not devices:
@@ -460,27 +473,21 @@ def search():
             print(f"Wigle SSID exception: {str(e)}")
 
     elif search_type == 'network':
-        if SHODAN_API_KEY:
-            try:
-                shodan_response = requests.get(
-                    'https://api.shodan.io/shodan/host/search',
-                    params={'key': SHODAN_API_KEY, 'query': query}
-                )
-                if shodan_response.status_code == 200:
-                    for host in shodan_response.json().get('matches', []):
-                        devices.append({
-                            "lat": host.get('location', {}).get('latitude'),
-                            "lon": host.get('location', {}).get('longitude'),
-                            "ip": host.get('ip_str'),
-                            "vendor": host.get('org'),
-                            "type": host.get('product', 'iot')
-                        })
-                else:
-                    print(f"Shodan search error: {shodan_response.status_code} - {shodan_response.text}")
-            except Exception as e:
-                print(f"Shodan search exception: {str(e)}")
-        else:
-            print("Shodan search skipped: No API key provided")
+        internet_results, provider_reports = run_internet_search(query=query, limit=10)
+        for report in provider_reports:
+            if report.get("status") != "ok":
+                print(f"Provider {report.get('provider')} status: {report}")
+
+        for item in internet_results:
+            devices.append({
+                "lat": item.get("lat"),
+                "lon": item.get("lon"),
+                "ip": item.get("ip"),
+                "vendor": item.get("vendor"),
+                "info": item.get("info"),
+                "type": item.get("type", "iot"),
+                "source": item.get("source"),
+            })
 
     # Fallback to dummy data if no results
     if not devices and search_type in ['location', 'ssid', 'bssid', 'network']:
