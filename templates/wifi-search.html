@@ -1384,7 +1384,7 @@
                             } catch (err) {
                                 console.warn('Failed to fetch username:', err);
                                 const userInfo = document.getElementById('user-info');
-                                const deviceCount = document.getElementById('device-count');
+                                const deviceCount = document.getElementById('device-counts');
                                 if (userInfo) userInfo.innerHTML = 'Created by Hayden | Guest';
                                 if (deviceCount) deviceCount.textContent = 'Offline';
                             }
@@ -1878,8 +1878,42 @@
             console.log(`Loading ${page}`);
         }
 
-        // Initialize map on load
-        window.onload = initMap;
+        // Sidebar navigation + mobile toggles
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+
+            if (sidebarToggle) {
+                sidebarToggle.addEventListener('click', () => {
+                    sidebar.classList.toggle('open');
+                    sidebarBackdrop.classList.toggle('show');
+                });
+            }
+
+            if (sidebarBackdrop) {
+                sidebarBackdrop.addEventListener('click', () => {
+                    sidebar.classList.remove('open');
+                    sidebarBackdrop.classList.remove('show');
+                });
+            }
+
+            document.querySelectorAll('.menu-item[data-href]').forEach((item) => {
+                item.addEventListener('click', () => {
+                    const href = item.dataset.href;
+                    if (!href) return;
+
+                    if (window.innerWidth <= 1024) {
+                        sidebar.classList.remove('open');
+                        sidebarBackdrop.classList.remove('show');
+                    }
+
+                    window.location.href = href.startsWith('/') ? href : `/${href}`;
+                });
+            });
+
+            initMap();
+        });
     </script>
 
     <!-- ==== ADD THIS RIGHT BEFORE </body> (still inside <body>) ==== -->
