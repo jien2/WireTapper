@@ -8,6 +8,21 @@ from search_providers import build_geo_queries, run_internet_search
 app = Flask(__name__)
 
 
+SPA_ALIASES = [
+    '/',
+    '/crmx',
+    '/surveillance',
+    '/profiles',
+    '/geo',
+    '/cctv',
+    '/mobile',
+    '/social',
+    '/alerts',
+    '/fit',
+    '/settings',
+]
+
+
 def load_local_env(path: str = ".env") -> None:
     if not os.path.exists(path):
         return
@@ -63,6 +78,14 @@ DUMMY_DATA = [
 @app.route('/map-w')
 def wifi_map():
     return render_template('wifi-search.html')
+
+
+def render_dashboard_view():
+    return render_template('wifi-search.html')
+
+
+for alias in SPA_ALIASES:
+    app.add_url_rule(alias, endpoint=f"dashboard_alias_{alias.strip('/').replace('/', '_') or 'root'}", view_func=render_dashboard_view)
 
 def classify_device(name, original_type):
     if not name:
